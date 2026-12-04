@@ -27,7 +27,7 @@ from .buttons_links import ButtonBlock, LinkBlock
 from .cards import VerticalCardBlock
 from .layout import LayoutBlock
 from .medias import ImageBlockWithDefault
-from .utils import help_text_with_details
+from .utils import RawPreviewMixin, help_text_with_details
 
 Image = get_image_model()
 
@@ -61,7 +61,7 @@ class ResizedStructValue(StructValue):
         return f"{base_class} {offset_class}"
 
 
-class ResizedTextSection(blocks.StructBlock):
+class ResizedTextSection(RawPreviewMixin, blocks.StructBlock):
     text = blocks.RichTextBlock(
         features=LIMITED_RICHTEXTFIELD_FEATURES_WITH_HEADINGS,
         label=_("Rich text"),
@@ -78,6 +78,7 @@ class ResizedTextSection(blocks.StructBlock):
     )
 
     class Meta:
+        preview_value = {}  # the defaults of the child blocks
         template = "sites_conformes_core/blocks/sections/layout_text_block.html"
         value_class = ResizedStructValue
         form_classname = "struct-block resized-text-section"
@@ -98,7 +99,7 @@ class ResizedSectionAdapter(StructBlockAdapter):
 register(ResizedSectionAdapter(), ResizedTextSection)
 
 
-class ImageTextCTASection(blocks.StructBlock):
+class ImageTextCTASection(RawPreviewMixin, blocks.StructBlock):
     text = blocks.RichTextBlock(
         label=_("Text block"),
         features=LIMITED_RICHTEXTFIELD_FEATURES_WITH_HEADINGS,
@@ -139,6 +140,7 @@ class ImageTextCTASection(blocks.StructBlock):
     layout = LayoutBlock(label=_("Layout"), collapsed=True)
 
     class Meta:
+        preview_value = {}  # the defaults of the child blocks
         template = "sites_conformes_core/blocks/sections/image_text_cta.html"
 
 
@@ -190,7 +192,7 @@ class ImageAndTextListBlock(blocks.ListBlock):
         return items
 
 
-class ImageAndTextGridSection(BaseSection):
+class ImageAndTextGridSection(RawPreviewMixin, BaseSection):
     def get_context(self, value, parent_context=None):
         context = super().get_context(value, parent_context=parent_context)
         size = value["images_size"]
@@ -235,7 +237,14 @@ class ImageAndTextGridSection(BaseSection):
         label=_("Items"),
     )
 
+    def get_preview_value(self):
+        # The default of the items is a raw value, that the editing form accepts but not the template
+        value = super().get_preview_value()
+        value["items"] = self.child_blocks["items"].normalize(value["items"])
+        return value
+
     class Meta:
+        preview_value = {}  # the defaults of the child blocks
         template = "sites_conformes_core/blocks/sections/image_text_grid.html"
         form_classname = "struct-block image-text-grid-block"
 
@@ -255,7 +264,7 @@ class ImageAndTextGridAdapter(StructBlockAdapter):
 register(ImageAndTextGridAdapter(), ImageAndTextGridSection)
 
 
-class CTASection(BaseSection):
+class CTASection(RawPreviewMixin, BaseSection):
     text = blocks.RichTextBlock(
         label=_("Text"),
         default="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididun",
@@ -273,6 +282,7 @@ class CTASection(BaseSection):
     )
 
     class Meta:
+        preview_value = {}  # the defaults of the child blocks
         template = "sites_conformes_core/blocks/sections/text-cta.html"
         form_classname = "struct-block cta-section"
 
@@ -339,7 +349,7 @@ class SpotLightItem(blocks.StreamBlock):
         ]
 
 
-class SpotlightSection(BaseSection):
+class SpotlightSection(RawPreviewMixin, BaseSection):
     items_per_row = blocks.ChoiceBlock(
         choices=[("6", "2"), ("4", "3"), ("3", "4")], default="4", label=_("Items per row")
     )
@@ -351,7 +361,14 @@ class SpotlightSection(BaseSection):
     )
     items = SpotLightItem(label=_("Items"))
 
+    def get_preview_value(self):
+        # The default of the items is a raw value, that the editing form accepts but not the template
+        value = super().get_preview_value()
+        value["items"] = self.child_blocks["items"].normalize(value["items"])
+        return value
+
     class Meta:
+        preview_value = {}  # the defaults of the child blocks
         template = "sites_conformes_core/blocks/sections/spotlight.html"
         form_classname = "struct-block spotlight-grid-block"
 
@@ -385,7 +402,7 @@ def get_accordion_default():
 
 
 # This doesn't heritate from BaseSection to reuse AccordionsBlock component.
-class AccordionSection(blocks.StructBlock):
+class AccordionSection(RawPreviewMixin, blocks.StructBlock):
     accordion = AccordionsBlock(default=get_accordion_default(), label=_("Accordion"))
     layout = LayoutBlock(
         label=_("Layout"),
@@ -393,4 +410,5 @@ class AccordionSection(blocks.StructBlock):
     )
 
     class Meta:
+        preview_value = {}  # the defaults of the child blocks
         template = "sites_conformes_core/blocks/sections/accordion_section.html"
