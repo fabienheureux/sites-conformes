@@ -1024,3 +1024,27 @@ class ImageUrlFormatTestCase(TestCase):
         for name, html in self.render_all(image).items():
             with self.subTest(name):
                 self.assertRegex(html, r"/images/[^\s\"')]+\.svg")
+
+
+class ListsInColumnsTestCase(WagtailPageTestCase):
+    def test_badges_and_tags_are_displayed_in_a_column(self):
+        column = {
+            "width": "6",
+            "content": [
+                {"type": "badges_list", "value": [{"type": "badge", "value": {"text": "My badge", "color": "new"}}]},
+                {"type": "tags_list", "value": [{"type": "tag", "value": {"label": "My tag"}}]},
+            ],
+        }
+        page = Page.objects.get(slug="home").add_child(
+            instance=ContentPage(
+                title="Lists in columns",
+                slug="lists-in-columns",
+                body=[{"type": "multicolumns", "value": {"columns": [{"type": "column", "value": column}]}}],
+            )
+        )
+
+        response = self.client.get(page.url)
+
+        soup = BeautifulSoup(response.content, "html.parser")
+        self.assertIn("My badge", soup.select_one(".fr-badge-group").text)
+        self.assertIn("My tag", soup.select_one(".fr-tags-group").text)
